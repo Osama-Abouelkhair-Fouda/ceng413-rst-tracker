@@ -1,0 +1,15 @@
+# Secrets and local-only config — never commit
+.env
+.env.local
+**/application-local.properties
+
+# Build output
+node_modules/
+dist/
+target/
+
+# Editors / OS
+.vscode/
+.idea/
+*.log
+.DS_Store
