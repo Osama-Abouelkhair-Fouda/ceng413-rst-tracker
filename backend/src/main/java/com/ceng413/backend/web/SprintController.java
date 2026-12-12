@@ -11,6 +11,7 @@ import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.ResponseStatus;
+import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.bind.annotation.RestController;
 
 import com.ceng413.backend.service.CatalogService;
@@ -20,9 +21,18 @@ import com.ceng413.backend.web.dto.Responses;
 
 import jakarta.validation.Valid;
 
-/** Sprints and the live board (FR-14 to FR-17, FR-22). */
+/**
+ * Sprints and the live board (FR-14 to FR-17, FR-22).
+ *
+ * <p>Mapping entities to DTOs touches lazily loaded associations and
+ * open-in-view is deliberately off, so the persistence session has to still
+ * be open while the response records are built. The class-level transaction
+ * keeps it open for the whole handler; it closes before serialization, by
+ * which point the records hold plain values and no longer reach the database.
+ */
 @RestController
 @RequestMapping("/api")
+@Transactional
 public class SprintController {
 
     private final CatalogService catalog;
@@ -63,9 +73,10 @@ public class SprintController {
 
     @GetMapping("/sprints/{id}/requirements")
     public List<Responses.RequirementView> requirements(@PathVariable Long id) {
-        catalog.sprint(id);
-        return execution.board(id).rows().stream()
-                .map(row -> Responses.RequirementView.of(catalog.requirement(row.requirementId())))
+        // One query, not one per row: the board already counts statuses, this
+        // endpoint only needs the requirements themselves.
+        return catalog.listRequirementsBySprint(id).stream()
+                .map(Responses.RequirementView::of)
                 .toList();
     }
 

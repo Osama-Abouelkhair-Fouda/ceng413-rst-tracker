@@ -11,6 +11,7 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.ResponseStatus;
+import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.bind.annotation.RestController;
 
 import com.ceng413.backend.service.CatalogService;
@@ -19,9 +20,18 @@ import com.ceng413.backend.web.dto.Responses;
 
 import jakarta.validation.Valid;
 
-/** Projects and epics (FR-01 to FR-04). */
+/**
+ * Projects and epics (FR-01 to FR-04).
+ *
+ * <p>Mapping entities to DTOs touches lazily loaded associations and
+ * open-in-view is deliberately off, so the persistence session has to still
+ * be open while the response records are built. The class-level transaction
+ * keeps it open for the whole handler; it closes before serialization, by
+ * which point the records hold plain values and no longer reach the database.
+ */
 @RestController
 @RequestMapping("/api")
+@Transactional
 public class ProjectController {
 
     private final CatalogService catalog;

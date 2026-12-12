@@ -57,6 +57,11 @@ management:
       # unauthenticated caller.
       show-details: never
 
+app:
+  # Fills an empty database with a worked example on startup. Off by default;
+  # set SEED_DEMO_DATA=true for a local demo or a fresh environment.
+  seed-demo-data: ${SEED_DEMO_DATA:false}
+
 logging:
   level:
     root: ${LOG_LEVEL_ROOT:INFO}

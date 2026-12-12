@@ -315,6 +315,12 @@ public class CatalogService {
         return sprints.save(sprint);
     }
 
+    /** Requirements currently assigned to a sprint (FR-17). */
+    public List<FunctionalRequirement> listRequirementsBySprint(Long sprintId) {
+        sprint(sprintId);
+        return requirements.findAllBySprintIdOrderByIdAsc(sprintId);
+    }
+
     @Transactional
     public Sprint changeSprintState(Long id, SprintState state) {
         Sprint sprint = sprint(id);
