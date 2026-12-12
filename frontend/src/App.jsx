@@ -1,121 +1,122 @@
-import { useState } from 'react'
-import heroImg from './assets/hero.png'
-import reactLogo from './assets/react.svg'
-import viteLogo from './assets/vite.svg'
+import { useCallback, useEffect, useState } from 'react'
+import client from './api/client'
 import './App.css'
 
+// Shown in the UI so it is obvious which URL was called.
+const ENDPOINT = '/api/hello'
+
+const PHASES = {
+  loading: { label: 'Calling…', tone: 'waiting' },
+  ok: { label: 'Connected', tone: 'verified' },
+  error: { label: 'Failed', tone: 'failed' },
+}
+
 function App() {
-  const [count, setCount] = useState(0)
+  const [phase, setPhase] = useState('loading')
+  const [message, setMessage] = useState('')
+  const [detail, setDetail] = useState('')
+
+  const applySuccess = useCallback((response) => {
+    setMessage(String(response.data))
+    setDetail(`HTTP ${response.status}`)
+    setPhase('ok')
+  }, [])
+
+  const applyFailure = useCallback((error) => {
+    setMessage('')
+    // No response at all means the backend is unreachable, which is a
+    // different problem from the backend answering with an error code.
+    if (error.response) {
+      setDetail(`HTTP ${error.response.status} ${error.response.statusText || ''}`.trim())
+    } else {
+      setDetail(`No response from the server (${error.message})`)
+    }
+    setPhase('error')
+  }, [])
+
+  // State is set only inside the promise callbacks, never in the effect body,
+  // and the cleanup flag stops a late response from updating an unmounted
+  // component -- React's StrictMode mounts twice in development.
+  useEffect(() => {
+    let active = true
+    client
+      .get('/hello')
+      .then((response) => {
+        if (active) applySuccess(response)
+      })
+      .catch((error) => {
+        if (active) applyFailure(error)
+      })
+    return () => {
+      active = false
+    }
+  }, [applySuccess, applyFailure])
+
+  const retry = useCallback(() => {
+    setPhase('loading')
+    setMessage('')
+    setDetail('')
+    client.get('/hello').then(applySuccess).catch(applyFailure)
+  }, [applySuccess, applyFailure])
+
+  const status = PHASES[phase]
 
   return (
-    <>
-      <section id="center">
-        <div className="hero">
-          <img src={heroImg} className="base" width="170" height="179" alt="" />
-          <img src={reactLogo} className="framework" alt="React logo" />
-          <img src={viteLogo} className="vite" alt="Vite logo" />
+    <div className="shell">
+      <header className="topbar">
+        <div className="topbar__brand">
+          <span className="topbar__mark">RST</span>
+          <div>
+            <h1>RST Tracker</h1>
+            <p className="topbar__sub">Requirements, sprints and tests</p>
+          </div>
         </div>
-        <div>
-          <h1>Get started</h1>
-          <p>
-            Edit <code>src/App.jsx</code> and save to test <code>HMR</code>
-          </p>
-        </div>
-        <button
-          type="button"
-          className="counter"
-          onClick={() => setCount((count) => count + 1)}
-        >
-          Count is {count}
-        </button>
-      </section>
+        <span className={`badge badge--${status.tone}`}>{status.label}</span>
+      </header>
 
-      <div className="ticks"></div>
+      <main className="content">
+        <section className="card">
+          <div className="card__head">
+            <h2>Backend connection check</h2>
+            <code>GET {ENDPOINT}</code>
+          </div>
 
-      <section id="next-steps">
-        <div id="docs">
-          <svg className="icon" role="presentation" aria-hidden="true">
-            <use href="/icons.svg#documentation-icon"></use>
-          </svg>
-          <h2>Documentation</h2>
-          <p>Your questions, answered</p>
-          <ul>
-            <li>
-              <a href="https://vite.dev/" target="_blank">
-                <img className="logo" src={viteLogo} alt="" />
-                Explore Vite
-              </a>
-            </li>
-            <li>
-              <a href="https://react.dev/" target="_blank">
-                <img className="button-icon" src={reactLogo} alt="" />
-                Learn more
-              </a>
-            </li>
-          </ul>
-        </div>
-        <div id="social">
-          <svg className="icon" role="presentation" aria-hidden="true">
-            <use href="/icons.svg#social-icon"></use>
-          </svg>
-          <h2>Connect with us</h2>
-          <p>Join the Vite community</p>
-          <ul>
-            <li>
-              <a href="https://github.com/vitejs/vite" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#github-icon"></use>
-                </svg>
-                GitHub
-              </a>
-            </li>
-            <li>
-              <a href="https://chat.vite.dev/" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#discord-icon"></use>
-                </svg>
-                Discord
-              </a>
-            </li>
-            <li>
-              <a href="https://x.com/vite_js" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#x-icon"></use>
-                </svg>
-                X.com
-              </a>
-            </li>
-            <li>
-              <a href="https://bsky.app/profile/vite.dev" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#bluesky-icon"></use>
-                </svg>
-                Bluesky
-              </a>
-            </li>
-          </ul>
-        </div>
-      </section>
+          <div className="card__body">
+            {phase === 'loading' && <p className="muted">Waiting for the backend…</p>}
 
-      <div className="ticks"></div>
-      <section id="spacer"></section>
-    </>
+            {phase === 'ok' && (
+              <>
+                <p className="label">Response from the API</p>
+                <p className="result">{message}</p>
+              </>
+            )}
+
+            {phase === 'error' && (
+              <>
+                <p className="label">Could not reach the API</p>
+                <p className="result result--error">{detail}</p>
+                <p className="muted">
+                  Check that the backend is running on port 8080. In development the
+                  Vite proxy forwards <code>/api</code> to it.
+                </p>
+              </>
+            )}
+          </div>
+
+          <div className="card__foot">
+            <span className="muted">{phase === 'ok' ? detail : ''}</span>
+            <button
+              type="button"
+              className="button"
+              onClick={retry}
+              disabled={phase === 'loading'}
+            >
+              {phase === 'loading' ? 'Calling…' : 'Call again'}
+            </button>
+          </div>
+        </section>
+      </main>
+    </div>
   )
 }
 

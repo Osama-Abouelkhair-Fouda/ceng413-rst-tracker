@@ -1,0 +1,63 @@
+# RST Tracker - runtime configuration.
+# Every environment-specific value comes from an environment variable with a
+# local-development fallback. No credentials live in this file.
+spring:
+  application:
+    name: rst-tracker
+
+  # Local-only overrides. Both files are gitignored and absent in the image.
+  config:
+    import:
+      - optional:classpath:application-local.yml
+      - optional:classpath:application-local.properties
+
+  datasource:
+    # DATABASE_URL (injected by the linked VibeHub Postgres component) arrives as
+    # a postgres:// URI, which Spring cannot consume. DatabaseUrlTranslator turns
+    # it into these three properties before the context starts; the values below
+    # are the local-development fallback.
+    url: ${SPRING_DATASOURCE_URL:jdbc:postgresql://localhost:5432/rst_tracker_db}
+    username: ${SPRING_DATASOURCE_USERNAME:postgres}
+    password: ${SPRING_DATASOURCE_PASSWORD:}
+    hikari:
+      maximum-pool-size: ${DB_POOL_MAX:10}
+      connection-timeout: ${DB_CONNECTION_TIMEOUT_MS:10000}
+
+  jpa:
+    hibernate:
+      ddl-auto: ${JPA_DDL_AUTO:update}
+    show-sql: ${JPA_SHOW_SQL:false}
+    open-in-view: false
+    properties:
+      hibernate:
+        jdbc:
+          time_zone: UTC
+
+  lifecycle:
+    # Finish in-flight requests when the platform sends SIGTERM.
+    timeout-per-shutdown-phase: 20s
+
+server:
+  port: ${PORT:8080}
+  shutdown: graceful
+  # Behind the VibeHub ingress: trust X-Forwarded-* for scheme and host.
+  forward-headers-strategy: framework
+
+management:
+  endpoints:
+    web:
+      exposure:
+        # Health only. Nothing else is worth exposing without authentication.
+        include: health
+  endpoint:
+    health:
+      probes:
+        enabled: true
+      # Never leak component detail (database host, disk paths) to an
+      # unauthenticated caller.
+      show-details: never
+
+logging:
+  level:
+    root: ${LOG_LEVEL_ROOT:INFO}
+    com.ceng413.backend: ${LOG_LEVEL_APP:INFO}

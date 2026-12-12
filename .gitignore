@@ -2,6 +2,7 @@
 .env
 .env.local
 **/application-local.properties
+**/application-local.yml
 
 # Build output
 node_modules/

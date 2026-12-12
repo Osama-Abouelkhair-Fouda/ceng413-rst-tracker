@@ -6,6 +6,7 @@
 **/target
 **/dist
 **/application-local.properties
+**/application-local.yml
 .vscode
 .idea
 *.md
