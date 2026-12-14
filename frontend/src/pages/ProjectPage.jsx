@@ -64,6 +64,14 @@ export default function ProjectPage() {
     save(epicForm.id ? epicsApi.update(epicForm.id, body) : epicsApi.create(body))
   }
 
+  const toggleRequirementArchived = (requirement) => {
+    setSaveError(null)
+    reqApi
+      .setArchived(requirement.id, !requirement.archived)
+      .then(reload)
+      .catch((failure) => setSaveError(describeError(failure)))
+  }
+
   const submitRequirement = (event) => {
     event.preventDefault()
     const body = { ...reqForm, epicId: reqForm.epicId }
@@ -172,6 +180,7 @@ export default function ProjectPage() {
                     <th>Status</th>
                     <th>Tests</th>
                     <th>Sprint</th>
+                    <th aria-label="Actions" />
                   </tr>
                 </thead>
                 <tbody>
@@ -183,9 +192,30 @@ export default function ProjectPage() {
                           {requirement.title}
                         </Link>
                       </td>
-                      <td><RequirementStatusBadge status={requirement.derivedStatus} /></td>
+                      <td>
+                        <RequirementStatusBadge status={requirement.derivedStatus} />
+                        {requirement.archived && (
+                          <span className="badge badge--neutral spaced">Archived</span>
+                        )}
+                      </td>
                       <td>{requirement.testCaseCount}</td>
                       <td className="muted">{requirement.sprintName ?? '—'}</td>
+                      <td className="row-actions">
+                        <button
+                          type="button"
+                          className="button button--ghost"
+                          onClick={() => setReqForm({ ...requirement })}
+                        >
+                          Edit
+                        </button>
+                        <button
+                          type="button"
+                          className="button button--ghost"
+                          onClick={() => toggleRequirementArchived(requirement)}
+                        >
+                          {requirement.archived ? 'Restore' : 'Archive'}
+                        </button>
+                      </td>
                     </tr>
                   ))}
                 </tbody>
