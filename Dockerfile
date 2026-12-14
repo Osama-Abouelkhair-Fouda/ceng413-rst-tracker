@@ -34,6 +34,14 @@ RUN mvn -B -ntp -DskipTests package
 FROM eclipse-temurin:21-jre-alpine AS runtime
 WORKDIR /app
 
+# Patch the base image's Alpine packages before dropping privileges. The JRE
+# image ships whatever openssl, busybox, sqlite-libs and zlib were current
+# when it was built, and the image scanner blocks on any HIGH finding in
+# them. Upgrading here pulls the fixed versions from Alpine's repository on
+# every build, so a fix lands as soon as Alpine publishes it, without waiting
+# for a new upstream JRE image.
+RUN apk --no-cache upgrade
+
 RUN addgroup -S app && adduser -S app -G app
 
 COPY --from=backend /app/backend/target/*.jar app.jar
