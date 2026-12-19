@@ -72,4 +72,12 @@ USER app
 EXPOSE 8080
 
 # Exec form: java is PID 1 and receives SIGTERM directly for graceful shutdown.
-ENTRYPOINT ["java", "-XX:MaxRAMPercentage=75.0", "-jar", "/app/app.jar"]
+#
+# MaxRAMPercentage is 60, not the more usual 75. The JVM sizes its heap as a
+# share of the container's memory limit and claims it up front, but the heap
+# is not all the JVM needs: thread stacks, metaspace and the code cache live
+# outside it and do not shrink to fit. At this service's 350Mi ceiling, 75%
+# left the container running at about 79% of its limit while idle, and
+# crossing a memory limit means an immediate kill (exit 137), not a warning.
+# 60% trades heap the app does not need for headroom it does.
+ENTRYPOINT ["java", "-XX:MaxRAMPercentage=60.0", "-jar", "/app/app.jar"]
