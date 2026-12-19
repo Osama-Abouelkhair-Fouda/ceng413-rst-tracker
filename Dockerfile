@@ -38,17 +38,22 @@ RUN mvn -B -ntp package
 FROM eclipse-temurin:21-jre-alpine AS runtime
 WORKDIR /app
 
-# Patch the base image's Alpine packages before dropping privileges. The JRE
-# image ships whatever openssl, busybox, sqlite-libs and zlib were current
-# when it was built, and the image scanner blocks on any HIGH finding in
-# them. Upgrading here pulls the fixed versions from Alpine's repository on
-# every build, so a fix lands as soon as Alpine publishes it, without waiting
-# for a new upstream JRE image.
-RUN apk --no-cache upgrade
-
 RUN addgroup -S app && adduser -S app -G app
 
 COPY --from=backend /app/backend/target/*.jar app.jar
+
+# Patch the base image's Alpine packages, while still root. The JRE image
+# ships whatever busybox, openssl, sqlite-libs and zlib were current when it
+# was built, and the scanner blocks on any HIGH finding in them.
+#
+# This deliberately sits AFTER the jar is copied. The builder caches layers,
+# and an upgrade placed earlier is served from cache on later builds -- so it
+# stops fetching anything and silently freezes the packages at whatever was
+# current the day the layer was first built, while new CVEs keep appearing.
+# The jar changes with every commit, so no layer after it can be cached, and
+# the upgrade genuinely re-runs each time.
+RUN apk --no-cache upgrade
+
 USER app
 
 # Must match the service's configured port.
