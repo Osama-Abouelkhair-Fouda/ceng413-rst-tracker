@@ -28,7 +28,11 @@ RUN mvn -B -ntp dependency:go-offline || true
 
 COPY backend/src ./src
 COPY --from=frontend /app/frontend/dist/ ./src/main/resources/static/
-RUN mvn -B -ntp -DskipTests package
+
+# Tests run here, not skipped: a failing unit test must stop the release.
+# They use an in-memory H2 database (see src/test/resources/application.yml),
+# so no PostgreSQL is needed during the build.
+RUN mvn -B -ntp package
 
 # ---- Stage 3: runtime ------------------------------------------------------
 FROM eclipse-temurin:21-jre-alpine AS runtime

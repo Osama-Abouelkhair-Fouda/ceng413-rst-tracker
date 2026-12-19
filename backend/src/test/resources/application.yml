@@ -1,0 +1,35 @@
+# Test configuration. Files under src/test/resources come first on the test
+# classpath, so this replaces the main application.yml entirely while tests
+# run -- which is the point: tests must not depend on a PostgreSQL server
+# being up, least of all inside the build pipeline.
+spring:
+  application:
+    name: rst-tracker-tests
+
+  datasource:
+    # PostgreSQL compatibility mode so the schema Hibernate generates here
+    # stays close to the real one.
+    url: jdbc:h2:mem:rst-tracker;DB_CLOSE_DELAY=-1;MODE=PostgreSQL
+    username: sa
+    password: ""
+    driver-class-name: org.h2.Driver
+
+  jpa:
+    hibernate:
+      # Built fresh for each test run and thrown away afterwards.
+      ddl-auto: create-drop
+    open-in-view: false
+    show-sql: false
+
+server:
+  # Any free port: the context test must not collide with a running app.
+  port: 0
+
+app:
+  # Never seed during tests.
+  seed-demo-data: false
+
+logging:
+  level:
+    root: WARN
+    com.ceng413.backend: INFO

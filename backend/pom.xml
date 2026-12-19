@@ -74,6 +74,14 @@
 			<artifactId>mockito-junit-jupiter</artifactId>
 			<scope>test</scope>
 		</dependency>
+		<!-- In-memory database for tests. The build pipeline runs the test
+		     suite inside a container with no PostgreSQL, so the Spring context
+		     test needs a database it can create on the spot. -->
+		<dependency>
+			<groupId>com.h2database</groupId>
+			<artifactId>h2</artifactId>
+			<scope>test</scope>
+		</dependency>
 	</dependencies>
 
 	<build>
