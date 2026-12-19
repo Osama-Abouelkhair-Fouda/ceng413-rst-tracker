@@ -261,9 +261,16 @@ Deployed on VibeHub. Every release passes five gates, all enforcing:
 
 A failure in any one of them stops the release.
 
-The container runs as a non-root user, holds no durable state on disk, reads
-all configuration from the environment, and handles `SIGTERM` with graceful
-shutdown so in-flight requests finish during a rollout.
+The container runs as a non-root user, builds from pinned base images, holds
+no durable state on disk, reads all configuration from the environment, and
+handles `SIGTERM` with graceful shutdown so in-flight requests finish during
+a rollout.
+
+Base images are pinned to a fixed language version and Alpine release
+(`node:22.23-alpine3.23`, `maven:3.9.14-eclipse-temurin-21`,
+`eclipse-temurin:21-jre-alpine-3.24`), so the same source produces the same
+container. Security patches stay current regardless, because the runtime
+stage runs `apk upgrade` on every build.
 
 ---
 

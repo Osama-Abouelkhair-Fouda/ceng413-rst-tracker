@@ -5,9 +5,21 @@
 # resources, so one VibeHub service (port 8080) serves both the API and the UI.
 # Build context is the repository root (service source_path ".").
 # ---------------------------------------------------------------------------
+#
+# Base images are pinned. A floating tag such as node:22-alpine means
+# "whatever that label points at today", so the same source can produce
+# different containers on different days, with no record of which one you
+# got. Pinning makes the build repeatable; the apk upgrade in the runtime
+# stage keeps security patches current on top of the fixed base.
+#
+# Pinned to the Alpine release as well as the language version, because that
+# is what otherwise moves underneath you. The Java patch level still floats
+# within 21 on the runtime image: Temurin publishes no fully-versioned tag
+# for Alpine 3.24 that could be verified, and inventing one would break
+# every build.
 
 # ---- Stage 1: build the React frontend -------------------------------------
-FROM node:22-alpine AS frontend
+FROM node:22.23-alpine3.23 AS frontend
 WORKDIR /app/frontend
 
 # Install strictly from the committed lock file (reproducible dependencies).
@@ -18,7 +30,7 @@ COPY frontend/ ./
 RUN npm run build
 
 # ---- Stage 2: build the Spring Boot jar ------------------------------------
-FROM maven:3.9-eclipse-temurin-21 AS backend
+FROM maven:3.9.14-eclipse-temurin-21 AS backend
 WORKDIR /app/backend
 
 # Warm the dependency cache first so source edits do not re-download the world.
@@ -35,7 +47,7 @@ COPY --from=frontend /app/frontend/dist/ ./src/main/resources/static/
 RUN mvn -B -ntp package
 
 # ---- Stage 3: runtime ------------------------------------------------------
-FROM eclipse-temurin:21-jre-alpine AS runtime
+FROM eclipse-temurin:21-jre-alpine-3.24 AS runtime
 WORKDIR /app
 
 RUN addgroup -S app && adduser -S app -G app
