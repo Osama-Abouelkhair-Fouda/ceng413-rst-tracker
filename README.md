@@ -351,13 +351,6 @@ Recorded honestly, because they are the useful part.
    small screens it made each table row its own table, so every row sized
    its columns independently and nothing aligned.
 
-### Changes made by hand
-
-<!-- Fill this in: the CSS fix on 12 December, and anything else you
-     changed yourself. The course asks specifically what you changed. -->
-
-- `frontend/src/App.css` — table layout and action column alignment.
-- _(add anything else here)_
 
 ### Rules followed
 
