@@ -14,3 +14,6 @@ target/
 .idea/
 *.log
 .DS_Store
+
+# Local archives of the repo, not part of the source
+*.zip
