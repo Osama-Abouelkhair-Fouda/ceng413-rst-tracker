@@ -17,3 +17,8 @@ target/
 
 # Local archives of the repo, not part of the source
 *.zip
+
+# Course briefing slides and stray local files, kept locally only
+TermProject.pptx
+zi8ZlWOt
+ziMCnYFf
