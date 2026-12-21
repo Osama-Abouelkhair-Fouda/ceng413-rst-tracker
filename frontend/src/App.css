@@ -297,13 +297,24 @@
   text-align: right;
 }
 
+/* Inside a table the cell must stay a table cell. display:flex (inherited
+   from .row-actions above) takes a <td> out of the table's column model: the
+   browser wraps the flex box in an anonymous cell, so each row then sizes its
+   own action column and the buttons stagger from row to row -- a row holding
+   "Restore" lands in a different place from one holding "Archive". It also
+   leaves a stray border fragment where the anonymous cell ends.
+
+   So restore table-cell here and lay the buttons out as inline blocks. The
+   cell rejoins the shared column, every row aligns, and nowrap keeps the two
+   buttons side by side at this column's squeezed width. .row-actions stays
+   flex everywhere outside a table, where space is less tight. */
 .table td.row-actions {
-  justify-content: flex-end;
-  /* width:1% squeezes this column to its minimum, so the buttons must not be
-     allowed to wrap -- otherwise they stack and stagger. nowrap makes the
-     minimum width "both buttons side by side", which is what we want.
-     .row-actions keeps wrapping elsewhere, where space is less tight. */
-  flex-wrap: nowrap;
+  display: table-cell;
+  white-space: nowrap;
+}
+
+.table td.row-actions > * + * {
+  margin-left: 6px;
 }
 
 /* ---------------------------------------------------------------- pieces */
